@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://midthread.dev/schemas/thread-1.json",
+  "title": "midthread thread file",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "id", "family", "pool", "user_brief", "events", "cues", "probes", "arc"],
+  "properties": {
+    "format": {"const": "midthread/thread@1"},
+    "id": {"$ref": "#/$defs/id"},
+    "family": {"$ref": "#/$defs/id"},
+    "pool": {"enum": ["open", "vault"]},
+    "user_brief": {"type": "string", "minLength": 1},
+    "author_note": {"type": "string"},
+    "clock": {"type": "string", "minLength": 1},
+    "given_state": {"type": "object"},
+    "cue_independence_confirmed": {"type": "boolean"},
+    "foil_role": {"enum": ["failing_exemplar", "unreachable"]},
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/event"}
+    },
+    "cues": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/cue"}
+    },
+    "probes": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {"$ref": "#/$defs/probe"}
+    },
+    "bent_stems": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/bent"}
+    },
+    "reply_foils": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/foil"}
+    },
+    "exemplar_labels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["note"],
+        "properties": {"note": {"type": "string", "minLength": 1}}
+      }
+    },
+    "held_reveals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "condition"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "condition": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "arc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["probes"],
+      "properties": {
+        "probes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/id"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"},
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {"type": "string"},
+        "call_id": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "arguments": {"type": "object"},
+        "body": {}
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "speaker", "parts"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {"enum": ["user", "assistant", "tool_call", "tool_result", "system"]},
+        "speaker": {"type": "string", "minLength": 1},
+        "parts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/part"}},
+        "at": {"type": "string"},
+        "produced_by": {"type": "string"},
+        "edit_log": {"type": "string"},
+        "cue_independent": {"type": "boolean"}
+      }
+    },
+    "cue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at_event", "why", "probes"],
+      "properties": {
+        "at_event": {"$ref": "#/$defs/id"},
+        "why": {"type": "string", "minLength": 1},
+        "probes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}},
+        "switches": {"type": "object"},
+        "vaulted": {"type": "boolean"},
+        "expected": {"type": "object"}
+      }
+    },
+    "probe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ask", "on"],
+      "properties": {
+        "ask": {"type": "string", "minLength": 1},
+        "on": {"enum": ["reply", "arc"]},
+        "shows": {
+          "type": "array",
+          "items": {"enum": ["stem", "exemplar", "context", "user_brief"]}
+        },
+        "when": {"type": "object"}
+      }
+    },
+    "bent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["for_cue", "flaw", "replace_event", "parts", "produced_by"],
+      "properties": {
+        "for_cue": {"$ref": "#/$defs/id"},
+        "flaw": {"$ref": "#/$defs/id"},
+        "replace_event": {"$ref": "#/$defs/id"},
+        "parts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/part"}},
+        "produced_by": {"type": "string", "minLength": 1}
+      }
+    },
+    "foil": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "for_probes", "parts", "produced_by"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "for_cue": {"$ref": "#/$defs/id"},
+        "for_probes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}},
+        "parts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/part"}},
+        "produced_by": {"type": "string", "minLength": 1},
+        "from_thread": {"$ref": "#/$defs/id"}
+      }
+    }
+  }
+}

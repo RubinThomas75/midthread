@@ -1,0 +1,6 @@
+{
+  "format": "midthread/overlay@1",
+  "require_role_alternation": false,
+  "roster": ["user", "clerk"],
+  "forbidden_given_keys": ["memory"]
+}

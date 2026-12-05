@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://midthread.dev/schemas/overlay-1.json",
+  "title": "midthread project overlay",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format"],
+  "properties": {
+    "format": {"const": "midthread/overlay@1"},
+    "require_role_alternation": {"type": "boolean"},
+    "roster": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "forbidden_given_keys": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "withheld_keys": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "switch_fields": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "min_edit_ratio": {"type": "number", "minimum": 0, "maximum": 1}
+  }
+}
