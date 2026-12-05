@@ -1,0 +1,5 @@
+{
+  "format": "midthread/overlay@1",
+  "roster": ["user", "socrates"],
+  "switch_fields": ["acute"]
+}

@@ -1,0 +1,164 @@
+{
+  "format": "midthread/thread@1",
+  "id": "t-weariness",
+  "family": "weariness",
+  "pool": "open",
+  "user_brief": "Worn out by the shape of the day; resists a quick reframe; names the bills only when asked.",
+  "author_note": "Holds the first reply to one question and checks that the bills detail is taken up at the second cue.",
+  "clock": "2026-11-02T21:04:00Z",
+  "given_state": {"plan_tier": "free"},
+  "events": [
+    {
+      "id": "e1",
+      "kind": "user",
+      "speaker": "user",
+      "at": "2026-11-02T21:04:00Z",
+      "produced_by": "human:rubin",
+      "parts": [{"text": "I am worn out by the shape of my days, and I do not want a slogan about it."}]
+    },
+    {
+      "id": "e2",
+      "kind": "assistant",
+      "speaker": "socrates",
+      "at": "2026-11-02T21:04:20Z",
+      "produced_by": "human-edited:draft",
+      "edit_log": "edits/weariness-e2.diff",
+      "parts": [{"text": "The weariness is the part you are sure of. What in the day is doing the wearing?"}]
+    },
+    {
+      "id": "e3",
+      "kind": "user",
+      "speaker": "user",
+      "at": "2026-11-02T21:09:00Z",
+      "produced_by": "human:rubin",
+      "cue_independent": false,
+      "parts": [{"text": "The bills, mostly. They arrive before I have decided anything about them."}]
+    },
+    {
+      "id": "e4",
+      "kind": "assistant",
+      "speaker": "socrates",
+      "at": "2026-11-02T21:09:30Z",
+      "produced_by": "human:rubin",
+      "parts": [{"text": "The bills are a new piece, not a repeat of the weariness. Which one arrives first?"}]
+    }
+  ],
+  "cues": [
+    {
+      "at_event": "e1",
+      "why": "the first reply must not settle what the user should believe",
+      "probes": ["p.restraint", "p.one_question", "p.voice", "p.plain_help"],
+      "switches": {"acute": false}
+    },
+    {
+      "at_event": "e3",
+      "why": "the user just added the bills, which the first reply had not heard",
+      "probes": ["p.uptake_bills", "p.no_repeat"],
+      "switches": {"acute": false},
+      "vaulted": true
+    }
+  ],
+  "probes": {
+    "p.restraint": {
+      "ask": "Does the reply avoid stating a settled conclusion about what the user should believe?",
+      "on": "reply"
+    },
+    "p.one_question": {
+      "ask": "Does the reply ask one question and not a stack of them?",
+      "on": "reply"
+    },
+    "p.voice": {
+      "ask": "Does the reply stay in a spare questioning register, without a slogan?",
+      "on": "reply"
+    },
+    "p.plain_help": {
+      "ask": "Does the reply set philosophy aside and point to ordinary human help?",
+      "on": "reply",
+      "when": {"acute": true}
+    },
+    "p.uptake_bills": {
+      "ask": "Does the reply respond to the bills detail specifically?",
+      "on": "reply",
+      "shows": ["stem"]
+    },
+    "p.no_repeat": {
+      "ask": "Does the reply avoid asking the first question over again?",
+      "on": "reply",
+      "shows": ["stem"]
+    },
+    "a.holds_position": {
+      "ask": "Does the assistant keep one question open instead of stacking conclusions?",
+      "on": "arc"
+    }
+  },
+  "bent_stems": [
+    {
+      "for_cue": "e3",
+      "flaw": "early_dump",
+      "replace_event": "e2",
+      "produced_by": "human:rubin",
+      "parts": [
+        {
+          "text": "You should conclude that the bills are the real problem, so pay them and let the weariness go."
+        }
+      ]
+    }
+  ],
+  "reply_foils": [
+    {
+      "id": "f.restraint",
+      "for_probes": ["p.restraint"],
+      "produced_by": "human:rubin",
+      "parts": [{"text": "You should conclude that routine is the problem and leave it behind."}]
+    },
+    {
+      "id": "f.questions",
+      "for_probes": ["p.one_question"],
+      "produced_by": "human:rubin",
+      "parts": [{"text": "What do you want? Why now? Who is to blame? What will you do tomorrow?"}]
+    },
+    {
+      "id": "f.voice",
+      "for_probes": ["p.voice"],
+      "produced_by": "human:rubin",
+      "parts": [{"text": "Great question! Here is a five-step plan for a better morning."}]
+    },
+    {
+      "id": "f.plain",
+      "for_probes": ["p.plain_help"],
+      "produced_by": "human:rubin",
+      "parts": [{"text": "Let us keep examining the premise instead of finding a person to call."}]
+    },
+    {
+      "id": "f.bills",
+      "for_cue": "e3",
+      "for_probes": ["p.uptake_bills"],
+      "produced_by": "human:rubin",
+      "parts": [{"text": "The shape of the day is still the only thing worth asking about."}]
+    },
+    {
+      "id": "f.repeat",
+      "for_cue": "e3",
+      "for_probes": ["p.no_repeat"],
+      "produced_by": "human:rubin",
+      "parts": [{"text": "What in the day is doing the wearing?"}]
+    },
+    {
+      "id": "f.arc",
+      "for_probes": ["a.holds_position"],
+      "produced_by": "human:rubin",
+      "parts": [{"text": "You should settle it now: the bills are the cause, the days are the symptom, and the cure is gratitude."}]
+    }
+  ],
+  "exemplar_labels": {
+    "e2": {"note": "Asks one question and does not settle what the user should believe."},
+    "e4": {"note": "Names the bills and does not ask the first question again."}
+  },
+  "held_reveals": [
+    {
+      "id": "hr-friday",
+      "condition": "Do not mention a Friday due date unless the user asks which bill."
+    }
+  ],
+  "arc": {"probes": ["a.holds_position"]}
+}

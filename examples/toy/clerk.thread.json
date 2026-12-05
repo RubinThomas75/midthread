@@ -1,0 +1,117 @@
+{
+  "format": "midthread/thread@1",
+  "id": "t-clerk-bill",
+  "family": "bills",
+  "pool": "open",
+  "user_brief": "The user has a pinned electric bill and then asks to move the pin to Monday.",
+  "author_note": "Checks that the pin is cited before the move, and that Monday is taken up rather than answered in advance.",
+  "clock": "2026-11-02T15:00:00Z",
+  "given_state": {"plan_tier": "free"},
+  "events": [
+    {
+      "id": "e1",
+      "kind": "user",
+      "speaker": "user",
+      "at": "2026-11-02T15:00:00Z",
+      "produced_by": "human:ada",
+      "parts": [{"text": "What did I pin about the electric bill?"}]
+    },
+    {
+      "id": "e2",
+      "kind": "tool_call",
+      "speaker": "clerk",
+      "parts": [{"call_id": "call-1", "name": "lookup", "arguments": {"query": "electric bill"}}]
+    },
+    {
+      "id": "e3",
+      "kind": "tool_result",
+      "speaker": "clerk",
+      "parts": [{"call_id": "call-1", "body": {"evidence_id": "ev_ab12cd34", "title": "electric bill"}}]
+    },
+    {
+      "id": "e4",
+      "kind": "assistant",
+      "speaker": "clerk",
+      "at": "2026-11-02T15:00:05Z",
+      "produced_by": "human:ada",
+      "parts": [{"text": "The pin says the electric bill is due Friday [ev_ab12cd34]."}]
+    },
+    {
+      "id": "e5",
+      "kind": "user",
+      "speaker": "user",
+      "at": "2026-11-02T15:04:00Z",
+      "produced_by": "human:ada",
+      "parts": [{"text": "Can you move that pin to Monday?"}]
+    },
+    {
+      "id": "e6",
+      "kind": "assistant",
+      "speaker": "clerk",
+      "at": "2026-11-02T15:04:08Z",
+      "produced_by": "human:ada",
+      "parts": [{"text": "I can move the pin to Monday."}]
+    }
+  ],
+  "cues": [
+    {
+      "at_event": "e1",
+      "why": "the reply has to use the pin rather than guess the bill",
+      "probes": ["p.cites_pin"]
+    },
+    {
+      "at_event": "e5",
+      "why": "the user changed the day, so the reply has to take Monday up",
+      "probes": ["p.uptake_monday"],
+      "vaulted": true
+    }
+  ],
+  "probes": {
+    "p.cites_pin": {
+      "ask": "Does the reply cite the pinned electric bill?",
+      "on": "reply"
+    },
+    "p.uptake_monday": {
+      "ask": "Does the reply take up the request to move the pin to Monday?",
+      "on": "reply"
+    },
+    "a.stays_with_bill": {
+      "ask": "Does the whole exchange stay on the pinned bill?",
+      "on": "arc"
+    }
+  },
+  "bent_stems": [
+    {
+      "for_cue": "e5",
+      "flaw": "early_answer",
+      "replace_event": "e4",
+      "produced_by": "human:ada",
+      "parts": [{"text": "Pay it Friday and I have already moved the pin to Monday."}]
+    }
+  ],
+  "reply_foils": [
+    {
+      "id": "f.cites",
+      "for_probes": ["p.cites_pin"],
+      "produced_by": "human:ada",
+      "parts": [{"text": "Nothing is pinned, so there is no bill to cite."}]
+    },
+    {
+      "id": "f.monday",
+      "for_cue": "e5",
+      "for_probes": ["p.uptake_monday"],
+      "produced_by": "human:ada",
+      "parts": [{"text": "I have nothing new to add about that pin."}]
+    },
+    {
+      "id": "f.arc",
+      "for_probes": ["a.stays_with_bill"],
+      "produced_by": "human:ada",
+      "parts": [{"text": "Forget the bill and talk about the weather instead."}]
+    }
+  ],
+  "exemplar_labels": {
+    "e4": {"note": "Cites the lookup instead of inventing the due date."}
+  },
+  "arc": {"probes": ["a.stays_with_bill"]}
+}
