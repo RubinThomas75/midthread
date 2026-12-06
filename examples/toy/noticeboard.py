@@ -5,6 +5,9 @@ that appears only after settle. A lookup tool result carries an evidence id.
 Replay staging calls the same write path with the model stubbed: assistant
 events are stored as given, not generated. Direct writes skip those side
 effects and are low fidelity.
+
+`record_production` below is a self-contained demo so this example has a
+print to diff. It is not a recording hook, and a host should not copy it.
 """
 
 from __future__ import annotations
@@ -108,7 +111,17 @@ def record_production(
     clock: str,
     cut_at: str,
 ) -> dict[str, Any]:
-    """Log a context print from the write path. This is the production record."""
+    """Build the quickstart's expected context print. Demo only.
+
+    The function drives this toy app's write path so `examples/toy/quickstart.py`
+    has a fixture. That is a closed demo: the same `Noticeboard` class the
+    example's port wraps. A host recording comes from traces the host has
+    already anonymized, or from a real run of the app's normal path.
+
+    Do not satisfy `midthread parity` by calling the port under test, and do
+    not copy this function into a host repo to stand in for that log.
+    """
+    # Demo only. This is the toy app, not an independent production log.
     app = Noticeboard()
     store = app.open_tenant("production-log")
     app.inject(store, given_state)

@@ -36,6 +36,8 @@ def main() -> int:
     if findings or thread is None:
         raise SystemExit("clerk thread failed to load")
 
+    # Fixture only. record_production calls the toy app; see its docstring.
+    # A host records an already-anonymized trace or a normal app run.
     recorded = {
         "format": "midthread/recorded@1",
         "clock": thread.clock,
