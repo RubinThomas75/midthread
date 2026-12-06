@@ -40,6 +40,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parity.add_argument("--recorded", type=Path, required=True)
     parity.add_argument("--mode", default="replay")
     parity.add_argument("--json", action="store_true")
+    parity.add_argument(
+        "--allow-unverified",
+        action="store_true",
+        help="exit 0 when no recorded print exists; a failed check still exits non-zero",
+    )
     parity.set_defaults(func=_parity)
 
     leak = commands.add_parser("leakscan", help="scan judge requests for withheld fields and values")
@@ -101,7 +106,11 @@ def _parity(args: argparse.Namespace) -> int:
     recorded = json.loads(args.recorded.read_text())
     report = asyncio.run(run_parity(port, recorded, mode=args.mode))
     print(json.dumps(report.to_dict(), indent=2))
-    return 0 if report.status in {"verified", "unverified"} else 1
+    if report.status == "verified":
+        return 0
+    if report.status == "unverified" and args.allow_unverified:
+        return 0
+    return 1
 
 
 def _leakscan(args: argparse.Namespace) -> int:

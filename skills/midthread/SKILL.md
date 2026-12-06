@@ -9,51 +9,38 @@ description: >
 
 # midthread
 
-midthread creates conversation evals. It does not run the app and it does not judge the product. The host runs. The host's judges grade. Do not add a compare step, a tune step, or a hill-climb.
+midthread builds conversation evals for an app that already runs and already has judges. It does not call a model, run the app, or grade replies. The host runs. The host's judges grade.
 
-The package makes no model calls. Do not add one. Do not invent a judge. Use the judge the project already has. The reference judge under `midthread.reference` is for this repo's tests and examples only.
+The adoption guide and the file docs live in the midthread repository (paths from that repo's root):
 
-## Refuse
+- [AGENTS.md](../../AGENTS.md) — install, port, threads, judge binding, recording, commands
+- [docs/formats.md](../../docs/formats.md) — file shapes
+- [docs/host-gaps.md](../../docs/host-gaps.md) — which host gaps the package covers
+- [docs/recording.md](../../docs/recording.md) — how to record a context print
+- [README.md](../../README.md) — judge-binding contract
 
-Do not write exemplar assistant text, `given_state`, or exemplar labels. Those come from a human, or from a reviewed production or dogfood thread.
+On GitHub those files are in [RubinThomas75/midthread](https://github.com/RubinThomas75/midthread). A copy of this skill in a host repo does not contain them.
 
-You may draft a user brief, user events, probes, and bent stems.
+The port, the judge binding, and the recording hook belong in the host repo. Read the toy and Sage examples for the port's method shape. Write the host port against the host's write path. `examples/sage/adapter.py` is Sage-specific.
 
-Do not add a harness exporter in this package. The port is harness-agnostic so a later adapter can sit on it.
+## Leave these alone
 
-## Steps
+Do not add a model call, a `run` command, a `judge` command, a compare step, or a hill-climb. Use the judge the project already has. `midthread.reference` is for this repo's tests and the toy example.
 
-1. Find the app's chat write path and where a thread is stored. Pick a staging mode: `replay` (default), `snapshot`, or `direct`. `direct` is low fidelity and must be labelled.
-2. Implement a port against `midthread.port.Port`. Replay stubs the model and pushes earlier events through the real write path, then settles. Copy the shape of `examples/toy` or `examples/sage`, whichever is closer to the app.
-3. Run:
+Do not add a Harbor exporter here. If the host wants one, it is a thin adapter in the host repo.
 
-   ```bash
-   midthread parity --port <module:factory> --recorded <recorded.json> --mode replay
-   ```
+Do not write exemplar assistant text, `given_state`, or exemplar labels. A person writes those, or they come from a reviewed production thread.
 
-   Pass means a round trip, a stable repeat, reach rules, and both negative fixtures flagged. If the app has no recorded context print, stop and record status `unverified` with the reason. Do not treat a self-check as parity.
-4. With the owner, pick source threads. Write `*.thread.json` (`midthread/thread@1`). Every cue needs a `why`. Every family needs a foil and a vaulted cue. Paraphrases stay in one pool.
-5. Write probes and reply foils. Run:
+`unverified` is not a pass. `midthread parity` exits non-zero unless `status` is `verified`. `--allow-unverified` exits 0 when the recording has no print, and still exits non-zero when the check fails.
 
-   ```bash
-   midthread check <threads> --overlay <overlay.json>
-   ```
-6. Run:
+## Commands
 
-   ```bash
-   midthread cut <threads> -o cuts.jsonl --shadow
-   ```
-7. Write a host binding from bridge records to the existing judge. Keep that judge's own payload scoping. Run:
+```bash
+midthread check <threads> [--overlay overlay.json]
+midthread cut <threads> -o cuts.jsonl --shadow [--own own.jsonl]
+midthread parity --port <module:factory> --recorded <recorded.json> [--mode replay]
+midthread leakscan requests.jsonl --cuts cuts.jsonl
+midthread tally outcomes.jsonl --cuts cuts.jsonl
+```
 
-   ```bash
-   midthread leakscan requests.jsonl --cuts cuts.jsonl
-   ```
-8. After the host has graded, run:
-
-   ```bash
-   midthread tally outcomes.jsonl --cuts cuts.jsonl
-   ```
-
-   Stop.
-
-Cutting, parity, the leak scan, and the tally are the CLI. Do not reimplement them in prose or in a new script. Read `midthread --help` and the README for the file format.
+Run these. Do not reimplement them.
