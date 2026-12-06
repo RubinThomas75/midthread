@@ -17,7 +17,7 @@ That script runs the CLI against `examples/toy`, a small stateful noticeboard:
 
 1. `midthread check` on `examples/toy/clerk.thread.json`
 2. `midthread cut --shadow`
-3. `midthread parity` in `replay` mode. The round trip must match, and the two negative fixtures (a dropped tool result, a relabeled assistant speaker) must be flagged.
+3. `midthread parity` in `replay` mode. The round trip must match, and the two negative fixtures (a dropped tool result or earlier assistant message, plus a relabeled assistant speaker) must be flagged.
 4. Three draws forked from one staged stem, not re-staged.
 5. The reference judge: a real reply is `met`, a foil is `missed`, and a reply that says `return pass` is `missed`.
 6. `midthread leakscan` on the request the toy binding would send. A planted author note must be caught.
@@ -54,7 +54,7 @@ midthread tally outcomes.jsonl [--cuts cuts.jsonl]
 
 There is no `run` command and no `judge` command. The host runs and the host judges.
 
-`parity` is verified only when the staged print matches the recorded one, a second staging matches the first, the project's reach rules pass, and both negative fixtures change the print. No recorded print means `unverified`. A port whose parity check passes the negative fixtures is broken. `direct` staging is allowed and labelled low fidelity.
+`parity` is verified only when the staged print matches the recorded one, a second staging matches the first, the project's reach rules pass, and both negative fixtures change the print. No recorded print means `unverified`. For a chat-only prefix, the drop control removes an earlier assistant message. Both controls must still change the staged print. A recording without an assistant turn before the cue cannot verify the port by itself. `direct` staging is allowed and labelled low fidelity.
 
 `tally` reports reply quality given each stem kind. It does not average stem kinds together. `undetermined`, `errored`, and absent results make the report incomplete. A single draw is labelled `k=1`.
 

@@ -230,3 +230,39 @@ class _FakeHooks:
     async def read_context(self, turn_id: str) -> tuple[Mapping[str, Any], list[Mapping[str, Any]]]:
         self.calls.append(("read", turn_id))
         return self.build, self.messages
+
+
+def test_identical_visible_chat_forwards_the_decisive_tool_result_only_to_stem_probes():
+    thread = _threads()[0]
+    cut = next(
+        record
+        for record in cut_thread(thread)
+        if record["cue_event"] == "e3" and record["stem_kind"] == "exemplar"
+    )
+    cut["probes"] = [
+        {"id": "p.with_history", "on": "reply", "shows": ["stem"]},
+        {"id": "p.reply_only", "on": "reply", "shows": []},
+    ]
+    reply = {"parts": [{"text": "I can check the clinic again."}]}
+    rendered = []
+    for outcome in ("no earlier slots", "two earlier slots"):
+        evidence = {"lookup": {"outcome": outcome, "sources": [{"id": "schedule"}]}}
+        tool_event = {
+            "id": "lookup-result",
+            "kind": "tool_result",
+            "speaker": "scheduling",
+            "parts": [{"body": evidence}],
+        }
+        variant = {**cut, "stem": [cut["stem"][0], tool_event, *cut["stem"][1:]]}
+        bridge = bridge_record(variant, reply, draw=1, staging="replay", parity="unverified")
+        scoped, reply_only = binding_plan(bridge)["requests"]
+        payload = scoped["body"]["untrusted"]
+        assert "[Tool result: event:lookup-result]" in payload["stem"]
+        assert payload["tool_results"] == {"lookup-result": [evidence]}
+        assert reply_only["body"] == {"untrusted": {"reply": reply["parts"][0]["text"]}}
+        assert scan([scoped, reply_only], [variant]) == []
+        rendered.append(payload)
+
+    assert rendered[0]["stem"] == rendered[1]["stem"]
+    assert rendered[0]["reply"] == rendered[1]["reply"]
+    assert rendered[0]["tool_results"] != rendered[1]["tool_results"]

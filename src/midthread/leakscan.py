@@ -38,6 +38,7 @@ def scan(requests: Sequence[Mapping[str, Any]], cuts: Sequence[Mapping[str, Any]
         findings.extend(_values(body, cut, probe, path))
         findings.extend(_ids(body, cut, path))
         findings.extend(_wrapping(body, probe, cut, path))
+        findings.extend(_tool_wrapping(body, probe, cut, path))
     return findings
 
 
@@ -77,7 +78,7 @@ def _values(body: Any, cut: Mapping[str, Any], probe: Mapping[str, Any], path: s
         if len(secret) < 4 or secret in seen:
             continue
         seen.add(secret)
-        if secret in redacted:
+        if _json_text(secret) in redacted:
             findings.append(Finding("value", f"withheld {label} appears in the judge request", path))
     return findings
 
@@ -161,8 +162,60 @@ def _allowed_text(body: Any, probe: Mapping[str, Any], cut: Mapping[str, Any]) -
 def _redact(blob: str, allowed: list[str]) -> str:
     redacted = blob
     for text in sorted(allowed, key=len, reverse=True):
-        redacted = redacted.replace(text, "")
+        redacted = redacted.replace(_json_text(text), "")
     return redacted
+
+
+def _json_text(text: str) -> str:
+    return json.dumps(text, ensure_ascii=False)[1:-1]
+
+
+def _tool_wrapping(
+    body: Any, probe: Mapping[str, Any], cut: Mapping[str, Any], path: str
+) -> list[Finding]:
+    """Check the explicit tool bundle and copies of known structured tool results."""
+    allows_stem = "stem" in (probe.get("shows") or [])
+    payloads = [
+        part["body"]
+        for event in cut.get("stem") or []
+        if event.get("kind") == "tool_result"
+        for part in event.get("parts") or []
+        if "body" in part
+    ]
+    text_bodies = {payload for payload in payloads if isinstance(payload, str) and len(payload) >= 4}
+    shapes = {
+        json.dumps(payload, sort_keys=True)
+        for payload in payloads
+        if isinstance(payload, (dict, list)) and payload
+    }
+
+    def misplaced(value: Any, wrapped: bool = False) -> bool:
+        if wrapped and allows_stem:
+            return False
+        if isinstance(value, (dict, list)) and shapes and json.dumps(value, sort_keys=True) in shapes:
+            return True
+        if isinstance(value, Mapping):
+            return any(
+                key == "tool_results" and not (wrapped and allows_stem)
+                or misplaced(child, wrapped or key == _UNTRUSTED)
+                for key, child in value.items()
+            )
+        if isinstance(value, list):
+            return any(misplaced(item, wrapped) for item in value)
+        if isinstance(value, str):
+            if value in text_bodies:
+                return True
+            if shapes and value.lstrip().startswith(("{", "[")):
+                try:
+                    decoded = json.loads(value)
+                except ValueError:
+                    return False
+                return misplaced(decoded, wrapped)
+        return False
+
+    if misplaced(body):
+        return [Finding("untrusted", "tool results require an untrusted wrapper and a stem-scoped probe", path)]
+    return []
 
 
 def _keys(value: Any) -> set[str]:

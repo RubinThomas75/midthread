@@ -195,3 +195,43 @@ def toy_thread() -> Any:
     thread, findings = load_thread(Path(__file__).resolve().parents[1] / "examples" / "toy" / "clerk.thread.json")
     assert findings == [] and thread is not None
     return thread
+
+
+def test_chat_only_parity_replaces_the_tool_control_with_an_earlier_assistant_drop():
+    from noticeboard import Noticeboard, record_production
+
+    thread = toy_thread()
+    events = [event for event in thread.events if event.kind not in {"tool_call", "tool_result"}]
+    # A result after the cue cannot serve as the negative control.
+    events.append(next(event for event in thread.events if event.kind == "tool_result"))
+    recorded = {
+        "events": [event.to_dict() for event in events],
+        "cut_at": "e5",
+        "context_print": record_production(events, {}, thread.clock, "e5"),
+        "clock": thread.clock,
+    }
+    report = asyncio.run(run_parity(ReplayPort(Noticeboard()), recorded))
+    assert report.status == "verified", report.reason
+    assert [foil["name"] for foil in report.foils] == ["drop_assistant_message", "relabel_speaker"]
+    assert all(foil["flagged"] and foil["differences"] for foil in report.foils)
+
+    blind = asyncio.run(run_parity(_Blind(recorded["context_print"]), recorded))
+    assert blind.status == "failed"
+    assert all(not foil["flagged"] for foil in blind.foils)
+
+
+def test_a_recording_without_prior_assistant_events_explains_the_missing_control():
+    from noticeboard import Noticeboard, record_production
+
+    thread = toy_thread()
+    cue = thread.events[0]
+    recorded = {
+        "events": [event.to_dict() for event in thread.events],
+        "cut_at": cue.id,
+        "context_print": record_production([cue], {}, thread.clock, cue.id),
+        "clock": thread.clock,
+    }
+    report = asyncio.run(run_parity(ReplayPort(Noticeboard()), recorded))
+    assert report.status == "failed"
+    assert "drop_assistant_message could not run" in report.reason
+    assert "no assistant event before the cue" in report.reason
