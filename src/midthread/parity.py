@@ -2,7 +2,8 @@
 
 A round trip with no recorded print is unverified. A self-match is not a
 substitute. The two negative fixtures (a dropped tool result, a relabeled
-assistant speaker) must change the print. A port whose check passes those
+assistant speaker) must change the print. Chat-only histories substitute
+a dropped earlier assistant event for the dropped tool result. A port whose check passes those
 fixtures is broken.
 """
 
@@ -69,13 +70,16 @@ async def run_parity(
     first = await _print(port, staged, given, clock, mode)
     second = await _print(port, staged, given, clock, mode)
     expected = normalize(recorded["context_print"], ignore, sort_lists)
-    round_trip = diff(normalize(first, ignore, sort_lists), expected)
-    repeat = diff(normalize(first, ignore, sort_lists), normalize(second, ignore, sort_lists))
+    baseline = normalize(first, ignore, sort_lists)
+    round_trip = diff(baseline, expected)
+    repeat = diff(baseline, normalize(second, ignore, sort_lists))
     reach = _reach(active_rules, first, staged)
 
     foils: list[dict[str, Any]] = []
     mutations: list[tuple[str, Callable[[list[Event]], list[Event]]]] = [
-        ("drop_tool_result", drop_tool_result),
+        ("drop_tool_result", drop_tool_result)
+        if any(event.kind == "tool_result" for event in staged)
+        else ("drop_assistant_message", drop_assistant_message),
         (
             "relabel_speaker",
             lambda items: relabel_speaker(items, str(recorded.get("alt_speaker") or "relabeled-speaker")),
@@ -83,12 +87,12 @@ async def run_parity(
     ]
     for name, mutate in mutations:
         try:
-            mutated = staged_events(mutate(events), str(recorded["cut_at"]))
+            mutated = mutate(staged)
         except ValueError as exc:
             foils.append({"name": name, "flagged": False, "differences": [], "error": str(exc)})
             continue
         foil_print = await _print(port, mutated, given, clock, mode)
-        differences = diff(normalize(foil_print, ignore, sort_lists), expected)
+        differences = diff(normalize(foil_print, ignore, sort_lists), baseline)
         foils.append({"name": name, "flagged": bool(differences), "differences": differences})
 
     problems = []
@@ -99,7 +103,9 @@ async def run_parity(
     if reach:
         problems.append("reach rules failed")
     for foil in foils:
-        if not foil["flagged"]:
+        if foil.get("error"):
+            problems.append(f"negative fixture {foil['name']} could not run: {foil['error']}")
+        elif not foil["flagged"]:
             problems.append(f"negative fixture {foil['name']} was not flagged")
     status = "verified" if not problems else "failed"
     return ParityReport(
@@ -125,16 +131,18 @@ def staged_events(events: Sequence[Event], cut_at: str) -> list[Event]:
 
 
 def drop_tool_result(events: Sequence[Event]) -> list[Event]:
-    dropped = False
-    kept: list[Event] = []
-    for event in events:
-        if not dropped and event.kind == "tool_result":
-            dropped = True
-            continue
-        kept.append(event)
-    if not dropped:
-        raise ValueError("recording has no tool_result to drop")
-    return kept
+    return _drop_first(events, "tool_result")
+
+
+def drop_assistant_message(events: Sequence[Event]) -> list[Event]:
+    return _drop_first(events, "assistant")
+
+
+def _drop_first(events: Sequence[Event], kind: str) -> list[Event]:
+    for index, event in enumerate(events):
+        if event.kind == kind:
+            return [*events[:index], *events[index + 1 :]]
+    raise ValueError(f"recording has no {kind} event before the cue")
 
 
 def relabel_speaker(events: Sequence[Event], speaker: str) -> list[Event]:
@@ -158,7 +166,7 @@ def relabel_speaker(events: Sequence[Event], speaker: str) -> list[Event]:
         else:
             out.append(event)
     if not relabeled:
-        raise ValueError("recording has no assistant event to relabel")
+        raise ValueError("recording has no assistant event before the cue")
     return out
 
 

@@ -237,7 +237,8 @@ def binding_plan(
 ) -> dict[str, list[Any]]:
     """Split a bridge record into code decisions and scoped judge requests.
 
-    Requests wrap transcript and reply text under `untrusted`. Host extras
+    Requests wrap transcript, structured tool results, and reply under
+    `untrusted`. Host extras
     such as voice guidance are copied only onto the criterion that uses them.
     `expected_move` is ignored even if the caller passes it.
     """
@@ -278,7 +279,21 @@ def _request(
     untrusted: dict[str, Any] = {"reply": reply}
     shows = set(probe.get("shows") or [])
     if "stem" in shows:
-        untrusted["stem"] = _join([*list(seen.get("stem") or []), seen.get("cue") or {}])
+        events = [*list(seen.get("stem") or []), seen.get("cue") or {}]
+        tool_results = {
+            event["id"]: [part["body"] for part in event.get("parts") or [] if "body" in part]
+            for event in events
+            if event.get("kind") == "tool_result"
+        }
+        tool_results = {event_id: bodies for event_id, bodies in tool_results.items() if bodies}
+        entries = []
+        for event in events:
+            if event.get("id") in tool_results:
+                entries.append(f"[Tool result: event:{event['id']}]")
+            entries.append(_join([event]))
+        untrusted["stem"] = "\n".join(entry for entry in entries if entry)
+        if tool_results:
+            untrusted["tool_results"] = tool_results
     if criterion == "conv.voice" and extras.get(VOICE_EXTRA):
         untrusted[VOICE_EXTRA] = extras[VOICE_EXTRA]
     if criterion == "claim.support":
